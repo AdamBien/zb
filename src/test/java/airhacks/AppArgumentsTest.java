@@ -22,6 +22,11 @@ public class AppArgumentsTest {
         parseClasspathWithBlankValue();
         parseClasspathTrimsEntries();
         argumentsWithoutClasspathConfiguration();
+        jarDirOptionOverridesOnlyJarDirectory();
+        jarDirOptionCombinesWithPositionalArguments();
+        jarDirOptionWinsOverPositionalJarDirectory();
+        jarDirOptionWithoutValueIsRejected();
+        unknownOptionIsRejected();
         System.out.println("AppArgumentsTest passed");
     }
 
@@ -121,6 +126,58 @@ public class AppArgumentsTest {
     static void argumentsWithoutClasspathConfiguration() {
         var arguments = AppArguments.from("custom/src", "custom/classes");
         eq(List.of(), arguments.classpath());
+    }
+
+    static void jarDirOptionOverridesOnlyJarDirectory() throws Exception {
+        var arguments = AppArguments.from("--jar-dir", "custom/jar");
+
+        eq(Path.of("custom/jar"), arguments.jarDirectory());
+        eq(SourceLocator.detectSourceDirectory().orElseThrow(), arguments.sourcesDirectory());
+        eq(configuredJarFileName(), arguments.jarFileName());
+
+        if (arguments.isClassesDirTemporary())
+            Files.deleteIfExists(arguments.classesDirectory());
+    }
+
+    static void jarDirOptionCombinesWithPositionalArguments() {
+        for (var args : List.of(
+                new String[] { "--jar-dir", "custom/jar", "custom/src", "custom/classes" },
+                new String[] { "custom/src", "--jar-dir", "custom/jar", "custom/classes" },
+                new String[] { "custom/src", "custom/classes", "--jar-dir", "custom/jar" })) {
+            var arguments = AppArguments.from(args);
+            eq(Path.of("custom/src"), arguments.sourcesDirectory());
+            eq(Path.of("custom/classes"), arguments.classesDirectory());
+            eq(Path.of("custom/jar"), arguments.jarDirectory());
+        }
+    }
+
+    static void jarDirOptionWinsOverPositionalJarDirectory() {
+        var arguments = AppArguments.from("custom/src", "custom/classes", "positional/jar", "custom.jar",
+                "--jar-dir", "option/jar");
+
+        eq(Path.of("option/jar"), arguments.jarDirectory());
+        eq("custom.jar", arguments.jarFileName());
+    }
+
+    static void jarDirOptionWithoutValueIsRejected() {
+        rejected("Missing directory after --jar-dir", "--jar-dir");
+        rejected("Missing directory after --jar-dir", "--jar-dir", "");
+        rejected("Missing directory after --jar-dir", "--jar-dir", "--other");
+    }
+
+    static void unknownOptionIsRejected() {
+        rejected("Unknown option: --jar-dri", "--jar-dri", "custom/jar");
+        rejected("Unknown option: --jar-dir=custom/jar", "--jar-dir=custom/jar");
+    }
+
+    static void rejected(String expectedMessage, String... args) {
+        try {
+            AppArguments.from(args);
+        } catch (IllegalArgumentException e) {
+            eq(expectedMessage, e.getMessage());
+            return;
+        }
+        throw new AssertionError("expected rejection of " + List.of(args));
     }
 
     /// A no-CLI-arg invocation yields the configured values (`.zb`), falling back

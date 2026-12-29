@@ -1,6 +1,7 @@
 package airhacks;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -14,6 +15,8 @@ public record AppArguments(Path sourcesDirectory, Optional<Path> resourcesDirect
         Path jarDirectory, String jarFileName, boolean isClassesDirTemporary, List<Path> classpath) {
     
     public static final String TEMP_DIR_MARKER = "<temp.dir>";
+    static final String JAR_DIR_OPTION = "--jar-dir";
+
     public enum Defaults {
         CLASSES_DIR(TEMP_DIR_MARKER),
         JAR_DIR("zbo/");
@@ -36,17 +39,49 @@ public record AppArguments(Path sourcesDirectory, Optional<Path> resourcesDirect
 
     }
 
+    /// Options may appear anywhere between the positional arguments.
+    record CommandLine(List<String> positionals, Optional<String> jarDirectory) {
+
+        static CommandLine parse(String... args) {
+            var positionals = new ArrayList<String>();
+            var jarDirectory = Optional.<String>empty();
+            for (int i = 0; i < args.length; i++) {
+                var arg = args[i];
+                if (JAR_DIR_OPTION.equals(arg)) {
+                    i++;
+                    if (i == args.length || args[i].isBlank() || args[i].startsWith("--")) {
+                        throw new IllegalArgumentException("Missing directory after " + JAR_DIR_OPTION);
+                    }
+                    jarDirectory = Optional.of(args[i]);
+                } else if (arg.startsWith("--")) {
+                    throw new IllegalArgumentException("Unknown option: " + arg);
+                } else {
+                    positionals.add(arg);
+                }
+            }
+            return new CommandLine(List.copyOf(positionals), jarDirectory);
+        }
+
+        Optional<String> positional(int index) {
+            return index < positionals.size() ? Optional.of(positionals.get(index)) : Optional.empty();
+        }
+    }
+
+    /// Precedence of the JAR directory: `--jar-dir`, third positional argument, `.zb`, default.
     public static AppArguments from(String... args) {
-        var classesDir = args.length > 1 ? args[1] : Configuration.CLASSES_DIR.get(Defaults.CLASSES_DIR.asString());
+        var commandLine = CommandLine.parse(args);
+        var classesDir = commandLine.positional(1).orElseGet(() -> Configuration.CLASSES_DIR.get(Defaults.CLASSES_DIR.asString()));
         var isTemporary = TEMP_DIR_MARKER.equals(classesDir);
         var classesPath = isTemporary ? createTempDirectory() : Path.of(classesDir);
         
         return new AppArguments(
-                args.length > 0 ? Path.of(args[0]) : SourceLocator.detectSourceDirectory().orElseThrow(),
+                commandLine.positional(0).map(Path::of).orElseGet(() -> SourceLocator.detectSourceDirectory().orElseThrow()),
                 ResourceLocator.detectResourcesDirectory(),
                 classesPath,
-                Path.of(args.length > 2 ? args[2] : Configuration.JAR_DIR.get(Defaults.JAR_DIR.asString())),
-                args.length > 3 ? args[3] : Configuration.JAR_FILE_NAME.get(Defaults.JAR_FILE_NAME),
+                Path.of(commandLine.jarDirectory()
+                        .or(() -> commandLine.positional(2))
+                        .orElseGet(() -> Configuration.JAR_DIR.get(Defaults.JAR_DIR.asString()))),
+                commandLine.positional(3).orElseGet(() -> Configuration.JAR_FILE_NAME.get(Defaults.JAR_FILE_NAME)),
                 isTemporary,
                 classpathFromConfiguration());
     }

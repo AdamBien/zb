@@ -25,8 +25,18 @@ public interface UserHint {
     static void sourceDirectoryNotFound(Path sourceDirectory) {
         Log.error("❌ Source directory not found: " + sourceDirectory.toAbsolutePath(), null);
         Log.user("💡 Please ensure the source directory exists or specify a different path.");
-        Log.user("   Usage: java -jar zb.jar [source-dir] [classes-dir] [jar-dir] [jar-name]");
+        usage();
+    }
+
+    static void invalidArguments(String message) {
+        Log.warning("❌ " + message);
+        usage();
+    }
+
+    static void usage() {
+        Log.user("   Usage: java -jar zb.jar [--jar-dir <dir>] [source-dir] [classes-dir] [jar-dir] [jar-name]");
         Log.user("   Example: java -jar zb.jar src/main/java target/classes target myapp.jar");
+        Log.user("   Example: java -jar zb.jar --jar-dir target");
     }
 
     static void noJavaFilesFound(Path sourceDirectory) {

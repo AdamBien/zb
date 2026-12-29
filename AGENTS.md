@@ -31,6 +31,8 @@ zb auto-detects sources in this order:
 
 Executable JAR: `zbo/app.jar`
 
+Override the output directory for a single build: `zb.sh --jar-dir <dir>`
+
 ## Configuration
 
 Optional `.zb` file in project root:

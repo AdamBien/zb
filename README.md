@@ -96,9 +96,14 @@ java -jar zb.jar src/main/java
 # Custom source and output directories
 java -jar zb.jar src/main/java target/classes target/jar
 
+# Override only the JAR output directory, everything else is detected or read from .zb
+java -jar zb.jar --jar-dir target/jar
+
 # Full customization (source, classes, jar directory, jar filename)
 java -jar zb.jar src/main/java target/classes target/jar myapp.jar
 ```
+
+`--jar-dir <dir>` applies to a single build and can be combined with the positional arguments. It takes precedence over the positional JAR directory, which takes precedence over `jar.dir` in `.zb`.
 
 ### Default Configuration
 
