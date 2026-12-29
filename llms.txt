@@ -38,6 +38,12 @@ Or with explicit paths:
 java -jar zb.jar [sources] [classes] [jar_dir] [jar_file]
 ```
 
+Override only the JAR output directory for a single build:
+
+```bash
+zb.sh --jar-dir <dir>
+```
+
 ## Configuration
 
 Create `.zb` in project root (auto-generated on first run):
