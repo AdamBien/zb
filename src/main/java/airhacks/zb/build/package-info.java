@@ -9,6 +9,7 @@
 /// - R1.1 — When sources are discovered, the BC shall compile them before packaging.
 /// - R1.2 — If compilation fails, then the BC shall stop and report failure without packaging.
 /// - R1.3 — When compilation succeeds, the BC shall package the classes and resources into the JAR.
+/// - R1.4 — When the JAR is packaged, the BC shall report its path and size in KB to the user.
 ///
 /// ### R2: Clean up temporary output
 /// - R2.1 — While the classes directory is temporary, the BC shall remove it after the JAR is packaged.

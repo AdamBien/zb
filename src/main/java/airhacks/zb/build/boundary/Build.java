@@ -43,6 +43,8 @@ public interface Build {
         var jarFileName = arguments.jarFileName();
 
         Packer.createJAR(Path.of("."), classesDirectory, resourcesDirectory, jarDirectory, jarFileName, relativeMainClass, arguments.classpath());
+        var jarFile = jarDirectory.resolve(jarFileName);
+        Log.user("📦 %s: %.1f KB".formatted(jarFile, Files.size(jarFile) / 1024.0));
         if (arguments.isClassesDirTemporary()) {
             Cleaner.cleanClasses(classesDirectory);
         }
