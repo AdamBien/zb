@@ -116,7 +116,7 @@ java -jar zb.jar src/main/java target/classes target/jar myapp.jar
 
 ## Configuration File (.zb)
 
-zb supports configuration through a `.zb` properties file in your project root. If not present, zb will automatically create one with default values on first run.
+zb supports configuration through a `.zb` [properties file](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Properties.html#load(java.io.Reader)) in your project root. If not present, zb will automatically create one with default values on first run.
 
 ### Supported Properties
 
@@ -174,7 +174,7 @@ Projects that need external JARs list them explicitly in the `classpath` propert
 classpath=lib/postgresql.jar:lib/commons-csv.jar
 ```
 
-The entries are passed to `javac` via `--class-path` and recorded in the JAR manifest as `Class-Path` URLs relative to the JAR's directory, so `java -jar zbo/app.jar` resolves them at runtime. The JARs stay where they are — nothing is copied, resolved, or downloaded. A missing entry produces a warning, not a build failure.
+The entries are passed to [`javac`](https://docs.oracle.com/en/java/javase/25/docs/specs/man/javac.html) via `--class-path` and recorded in the JAR manifest as [`Class-Path`](https://docs.oracle.com/en/java/javase/25/docs/specs/jar/jar.html#class-path-attribute) URLs relative to the JAR's directory, so `java -jar zbo/app.jar` resolves them at runtime. The JARs stay where they are — nothing is copied, resolved, or downloaded. A missing entry produces a warning, not a build failure.
 
 Limitations: entries must be project-relative paths, and paths containing spaces are unsupported (space separates manifest `Class-Path` entries).
 
@@ -183,7 +183,7 @@ Limitations: entries must be project-relative paths, and paths containing spaces
 1. **Source Discovery**: Automatically finds all Java files in the source directory
 2. **Main Class Detection**: Identifies the main class for the executable JAR
 3. **Compilation**: Compiles all Java files to bytecode
-4. **Packaging**: Creates an executable JAR with proper manifest. The content of `version.txt` becomes the `Implementation-Version`, and the `LICENSE` from the project root is packaged as `META-INF/LICENSE`
+4. **Packaging**: Creates an executable JAR with proper [manifest](https://docs.oracle.com/en/java/javase/25/docs/specs/jar/jar.html#jar-manifest). The content of `version.txt` becomes the [`Implementation-Version`](https://docs.oracle.com/en/java/javase/25/docs/specs/jar/jar.html#main-attributes), and the `LICENSE` from the project root is packaged as `META-INF/LICENSE`
 
 A failed build, such as a compilation error or an ambiguous main class, exits with a non-zero code.
 
@@ -198,6 +198,10 @@ zb && zunit
 
 A [/zunit skill](https://github.com/AdamBien/airails/tree/main/java/zunit) is available for AI-assisted generation and execution of zunit tests.
 
+## Publishing to Maven Central
+
+[zcentral](https://github.com/AdamBien/zcentral) publishes the JAR built by zb from GitHub Actions, without Maven. It adds what Central [requires](https://central.sonatype.org/publish/requirements/) beyond the JAR: POM, sources, Javadoc, checksums, and signatures. The metadata comes from additional properties in `.zb`, which zb ignores.
+
 ## AI-Assisted Development
 
 zb includes a [SKILL.md](SKILL.md) for use with [airails.dev](https://airails.dev) AI-assisted development workflows.
@@ -205,6 +209,7 @@ zb includes a [SKILL.md](SKILL.md) for use with [airails.dev](https://airails.de
 ## Related Tools
 
 - [zunit](https://github.com/AdamBien/zunit) — zero-dependency, single-file test runner that reads the `.zb` configuration
+- [zcentral](https://github.com/AdamBien/zcentral) — publishes zb projects to Maven Central from GitHub Actions
 
 ## Architecture
 
