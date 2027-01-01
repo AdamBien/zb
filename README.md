@@ -183,7 +183,9 @@ Limitations: entries must be project-relative paths, and paths containing spaces
 1. **Source Discovery**: Automatically finds all Java files in the source directory
 2. **Main Class Detection**: Identifies the main class for the executable JAR
 3. **Compilation**: Compiles all Java files to bytecode
-4. **Packaging**: Creates an executable JAR with proper manifest
+4. **Packaging**: Creates an executable JAR with proper manifest. The content of `version.txt` becomes the `Implementation-Version`, and the `LICENSE` from the project root is packaged as `META-INF/LICENSE`
+
+A failed build, such as a compilation error or an ambiguous main class, exits with a non-zero code.
 
 ## Testing with zunit
 
@@ -219,7 +221,7 @@ System doc: [`airhacks.zb`](src/main/java/airhacks/zb/package-info.java)
 - **discovery** — locate the build inputs: source and resources directories, Java sources, the main class, and service configuration files · [`spec`](src/main/java/airhacks/zb/discovery/package-info.java)
 - **prereqs** — ensure the directories a build needs exist before compilation and packaging · [`spec`](src/main/java/airhacks/zb/prereqs/package-info.java)
 - **compiler** — compile a set of Java source files into a classes directory · [`spec`](src/main/java/airhacks/zb/compiler/package-info.java)
-- **packer** — assemble compiled classes, resources, and version metadata into a runnable JAR · [`spec`](src/main/java/airhacks/zb/packer/package-info.java)
+- **packer** — assemble compiled classes, resources, license, and version metadata into a runnable JAR · [`spec`](src/main/java/airhacks/zb/packer/package-info.java)
 - **cleanup** — remove transient compilation output after the JAR is packaged · [`spec`](src/main/java/airhacks/zb/cleanup/package-info.java)
 - **hook** — run a user-configured post-build command after a successful build · [`spec`](src/main/java/airhacks/zb/hook/package-info.java)
 - **hints** — turn missing or broken build inputs into actionable guidance for the user · [`spec`](src/main/java/airhacks/zb/hints/package-info.java)

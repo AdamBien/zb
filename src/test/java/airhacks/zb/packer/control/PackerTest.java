@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Optional;
+import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
 
 public class PackerTest {
@@ -23,6 +24,10 @@ public class PackerTest {
         relativeToJarForNestedJarDirectory();
         manifestIncludesClassPath();
         manifestOmitsClassPathWhenEmpty();
+        libraryCarriesVersionWithoutMainClass();
+        libraryWithoutVersionHasNoManifest();
+        licenseFromProjectRootIsPackaged();
+        licenseFromResourcesIsPreferred();
         System.out.println("PackerTest passed");
     }
 
@@ -30,7 +35,7 @@ public class PackerTest {
         var mainClass = Path.of("src", "main", "java", "airhacks", "App.java");
         var jarFile = Files.createTempFile("zb-test", ".jar");
         try (var jos = new JarOutputStream(Files.newOutputStream(jarFile, StandardOpenOption.CREATE))) {
-            Packer.addManifest(jarFile.getParent(), jos, mainClass, Optional.empty(), List.of());
+            Packer.addManifest(jos, Optional.of(mainClass), Optional.empty(), List.of());
         }
         Files.deleteIfExists(jarFile);
     }
@@ -97,7 +102,7 @@ public class PackerTest {
     }
 
     static void manifestIncludesClassPath() {
-        var manifest = Manifestor.manifest("airhacks.App", Optional.empty(), List.of("../lib/a.jar", "../lib/b.jar"));
+        var manifest = Manifestor.manifest(Optional.of("airhacks.App"), Optional.empty(), List.of("../lib/a.jar", "../lib/b.jar"));
         var attribute = manifest.getMainAttributes().getValue("Class-Path");
         eq("../lib/a.jar ../lib/b.jar", attribute);
     }
@@ -107,6 +112,54 @@ public class PackerTest {
         var attribute = manifest.getMainAttributes().getValue("Class-Path");
         if (attribute != null)
             throw new AssertionError("expected no Class-Path but got " + attribute);
+    }
+
+    static void libraryCarriesVersionWithoutMainClass() throws IOException {
+        var projectRoot = Files.createTempDirectory("zb-root");
+        Files.writeString(projectRoot.resolve("version.txt"), "2026.05.26.01\n");
+        try (var jar = libraryJar(projectRoot, Optional.empty())) {
+            var attributes = jar.getManifest().getMainAttributes();
+            eq("2026.05.26.01", attributes.getValue("Implementation-Version"));
+            eq(null, attributes.getValue("Main-Class"));
+        }
+    }
+
+    static void libraryWithoutVersionHasNoManifest() throws IOException {
+        try (var jar = libraryJar(Files.createTempDirectory("zb-root"), Optional.empty())) {
+            eq(null, jar.getManifest());
+        }
+    }
+
+    static void licenseFromProjectRootIsPackaged() throws IOException {
+        var projectRoot = Files.createTempDirectory("zb-root");
+        Files.writeString(projectRoot.resolve("LICENSE"), "from root");
+        try (var jar = libraryJar(projectRoot, Optional.empty())) {
+            eq("from root", content(jar, "META-INF/LICENSE"));
+        }
+    }
+
+    static void licenseFromResourcesIsPreferred() throws IOException {
+        var projectRoot = Files.createTempDirectory("zb-root");
+        var resources = Files.createTempDirectory("zb-resources");
+        Files.writeString(projectRoot.resolve("LICENSE"), "from root");
+        Files.createDirectory(resources.resolve("META-INF"));
+        Files.writeString(resources.resolve("META-INF/LICENSE"), "from resources");
+        try (var jar = libraryJar(projectRoot, Optional.of(resources))) {
+            eq("from resources", content(jar, "META-INF/LICENSE"));
+        }
+    }
+
+    static JarFile libraryJar(Path projectRoot, Optional<Path> resources) throws IOException {
+        var classes = Files.createTempDirectory("zb-classes");
+        Files.writeString(classes.resolve("Library.class"), "");
+        Packer.createJAR(projectRoot, classes, resources, projectRoot, "library.jar", Optional.empty());
+        return new JarFile(projectRoot.resolve("library.jar").toFile());
+    }
+
+    static String content(JarFile jar, String entry) throws IOException {
+        try (var in = jar.getInputStream(jar.getEntry(entry))) {
+            return new String(in.readAllBytes());
+        }
     }
 
     static void eq(Object expected, Object actual) {

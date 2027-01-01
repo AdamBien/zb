@@ -17,6 +17,8 @@ import java.util.jar.JarOutputStream;
 public interface Packer {
 
     String VERSION_FILE = "version.txt";
+    String LICENSE_FILE = "LICENSE";
+    Path LICENSE_ENTRY = Path.of("META-INF", LICENSE_FILE);
 
     static void createJAR(Path projectRoot, Path rootClassesDirectory, Optional<Path> rootResourcesDirectory, Path rootJARDirectory, String jarFileName, Optional<Path> mainClass) throws IOException {
         createJAR(projectRoot, rootClassesDirectory, rootResourcesDirectory, rootJARDirectory, jarFileName, mainClass, List.of());
@@ -34,7 +36,9 @@ public interface Packer {
         try (var fos = Files.newOutputStream(jarFile, StandardOpenOption.CREATE_NEW);
              var jos = new JarOutputStream(fos)) {
 
-            mainClass.ifPresent(mc -> addManifest(rootClassesDirectory, jos, mc, version, classPathEntries));
+            if (mainClass.isPresent() || version.isPresent()) {
+                addManifest(jos, mainClass, version, classPathEntries);
+            }
 
             try (var paths = Files.walk(rootClassesDirectory)) {
                 paths.filter(path -> path.toString().endsWith(".class"))
@@ -48,7 +52,8 @@ public interface Packer {
                          .forEach(path -> addEntry(dir, jos, path));
                 }
             }
-            versionFile.ifPresent(file -> addVersionEntry(jos, file));
+            versionFile.ifPresent(file -> addEntry(jos, Path.of(VERSION_FILE), file));
+            locateLicenseFile(projectRoot, rootResourcesDirectory).ifPresent(file -> addEntry(jos, LICENSE_ENTRY, file));
         }
     }
 
@@ -60,6 +65,16 @@ public interface Packer {
         return resourcesDirectory
                 .map(dir -> dir.resolve(VERSION_FILE))
                 .filter(Files::isRegularFile);
+    }
+
+    static Optional<Path> locateLicenseFile(Path projectRoot, Optional<Path> resourcesDirectory) {
+        var packagedAsResource = resourcesDirectory
+                .map(dir -> dir.resolve(LICENSE_ENTRY))
+                .filter(Files::isRegularFile)
+                .isPresent();
+        return Optional.of(projectRoot.resolve(LICENSE_FILE))
+                .filter(Files::isRegularFile)
+                .filter(_ -> !packagedAsResource);
     }
 
     static Optional<String> readVersion(Path projectRoot, Optional<Path> resourcesDirectory) {
@@ -74,17 +89,10 @@ public interface Packer {
         }
     }
 
-    static void addVersionEntry(JarOutputStream jos, Path versionFile) {
-        try {
-            addEntry(jos, Path.of(VERSION_FILE), Files.readAllBytes(versionFile));
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to add version.txt to JAR: " + versionFile, e);
-        }
-    }
-
-    static void addManifest(Path rootClassesDirectory, JarOutputStream jos, Path mainClass, Optional<String> version, List<String> classPathEntries) {
-        var javaPackage = pathToJavaPackage(mainClass);
-        var fullyQualifiedClassName = javaPackage.replace(".java", "");
+    static void addManifest(JarOutputStream jos, Optional<Path> mainClass, Optional<String> version, List<String> classPathEntries) {
+        var fullyQualifiedClassName = mainClass
+                .map(Packer::pathToJavaPackage)
+                .map(javaPackage -> javaPackage.replace(".java", ""));
         var manifest = Manifestor.manifest(fullyQualifiedClassName, version, classPathEntries);
         try {
             var entry = new JarEntry("META-INF/MANIFEST.MF");
@@ -114,12 +122,14 @@ public interface Packer {
     }
 
     static void addEntry(Path rootClassesDirectory, JarOutputStream jarOutputStream, Path path) {
-        var relativePath = rootClassesDirectory.relativize(path);
+        addEntry(jarOutputStream, rootClassesDirectory.relativize(path), path);
+    }
+
+    static void addEntry(JarOutputStream jos, Path relativePath, Path file) {
         try {
-            var content = Files.readAllBytes(path);
-            addEntry(jarOutputStream, relativePath, content);
+            addEntry(jos, relativePath, Files.readAllBytes(file));
         } catch (IOException e) {
-            throw new RuntimeException("Failed to add file to JAR: " + path, e);
+            throw new RuntimeException("Failed to add file to JAR: " + file, e);
         }
     }
 }

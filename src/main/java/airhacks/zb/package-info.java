@@ -16,6 +16,7 @@
 /// ## System invariants
 /// - S1 — If any build step fails, then the system shall not execute the post-build hook.
 /// - S2 — While the classes directory is temporary, the system shall remove it after the JAR is packaged. _(why: default builds must not clutter the project or the machine)_
+/// - S3 — If any build step fails, then the system shall exit with a non-zero code. _(why: scripts and CI pipelines must not continue after a failed build)_
 ///
 /// ## Ubiquitous language
 /// - Build — one compile-and-package run that produces the JAR.

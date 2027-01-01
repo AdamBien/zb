@@ -10,16 +10,16 @@ public interface Manifestor {
 
 
     static Manifest manifest(String mainClass, Optional<String> version) {
-        return manifest(mainClass, version, List.of());
+        return manifest(Optional.of(mainClass), version, List.of());
     }
 
-    static Manifest manifest(String mainClass, Optional<String> version, List<String> classPath) {
+    static Manifest manifest(Optional<String> mainClass, Optional<String> version, List<String> classPath) {
         var manifest = new Manifest();
         var attributes = manifest.getMainAttributes();
         attributes.putValue("Manifest-Version", "1.0");
-        attributes.putValue("Main-Class", mainClass);
+        mainClass.ifPresent(name -> attributes.putValue("Main-Class", name));
         version.ifPresent(v -> attributes.putValue("Implementation-Version", v));
-        if (!classPath.isEmpty()) {
+        if (mainClass.isPresent() && !classPath.isEmpty()) {
             attributes.putValue("Class-Path", String.join(" ", classPath));
         }
         return manifest;

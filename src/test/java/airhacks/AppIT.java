@@ -27,6 +27,11 @@ public class AppIT {
         temporaryClassesDirectoryIsDeleted();
         explicitClassesDirectoryIsNotDeleted();
         buildWithClasspath();
+        buildExitsWithZero();
+        compilationErrorExitsWithOne();
+        ambiguousMainClassExitsWithOne();
+        unknownMainClassExitsWithOne();
+        missingSourceDirectoryExitsWithOne();
         System.out.println("AppIT passed");
     }
 
@@ -157,6 +162,45 @@ public class AppIT {
             throw new AssertionError("expected output from lib but got: " + output);
 
         deleteRecursively(project);
+    }
+
+    static void buildExitsWithZero() throws Exception {
+        expectExitCode(0, "", "class App { void main() {} }");
+    }
+
+    static void compilationErrorExitsWithOne() throws Exception {
+        expectExitCode(1, "", "class App { void main() { }");
+    }
+
+    static void ambiguousMainClassExitsWithOne() throws Exception {
+        expectExitCode(1, "", "class App { void main() {} }", "class Other { void main() {} }");
+    }
+
+    static void unknownMainClassExitsWithOne() throws Exception {
+        expectExitCode(1, "main.class=Unknown", "class App { void main() {} }", "class Other { void main() {} }");
+    }
+
+    static void missingSourceDirectoryExitsWithOne() throws Exception {
+        expectExitCode(1, "sources.dir=missing");
+    }
+
+    /// Runs the packaged zb in its own process, because a failed build ends the JVM.
+    static void expectExitCode(int expected, String configuration, String... sources) throws Exception {
+        var project = Files.createTempDirectory("zb-exit-project");
+        Files.writeString(project.resolve(".zb"), configuration);
+        var sourceDirectory = Files.createDirectory(project.resolve("src"));
+        for (var i = 0; i < sources.length; i++) {
+            Files.writeString(sourceDirectory.resolve("Source%d.java".formatted(i)), sources[i]);
+        }
+        var process = new ProcessBuilder("java", "-jar", configuredJarFile().toAbsolutePath().toString())
+                .directory(project.toFile())
+                .redirectErrorStream(true)
+                .start();
+        var output = new String(process.getInputStream().readAllBytes());
+        var exitCode = process.waitFor();
+        deleteRecursively(project);
+        if (exitCode != expected)
+            throw new AssertionError("expected exit code %d but got %d, output: %s".formatted(expected, exitCode, output));
     }
 
     static Manifest loadManifest(Path jarFile) throws IOException {
