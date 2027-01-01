@@ -42,7 +42,7 @@ public interface JavaFiles {
             if (configuredMainClass.isEmpty()) {
                 Log.warning("Multiple main classes found: " + mainClasses);
                 Log.user("💡 Configure 'main.class' in .zb to select one, e.g. main.class=com.example.App");
-                System.exit(0);
+                System.exit(1);
             }
             var className = configuredMainClass.get();
             var match = mainClasses.stream()
@@ -50,7 +50,7 @@ public interface JavaFiles {
                     .findFirst();
             if (match.isEmpty()) {
                 Log.warning("Configured main class '%s' not found among: %s".formatted(className, mainClasses));
-                System.exit(0);
+                System.exit(1);
             }
             return match;
         }

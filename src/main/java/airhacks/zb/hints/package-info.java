@@ -14,7 +14,7 @@
 ///
 /// ### R2: Report failures
 /// - R2.1 — When an error is reported, the BC shall present the message to the user as an error.
-/// - R2.2 — If a directory cannot be accessed, then the BC shall report it and stop the build.
+/// - R2.2 — If a directory cannot be accessed, then the BC shall report it and stop the build with a non-zero exit code.
 ///
 /// ## Out of scope
 /// - Detecting the problems themselves (owned by `discovery` and the callers).

@@ -17,8 +17,8 @@
 /// - R2.1 — When exactly one source declares a main method, the BC shall select it.
 /// - R2.2 — If no source declares a main method, then the BC shall warn the user and select none.
 /// - R2.3 — While multiple sources declare a main method, when a main class is configured, the BC shall select the source matching the configured class name.
-/// - R2.4 — If multiple sources declare a main method and no main class is configured, then the BC shall instruct the user to configure one and stop the build. _(why: guessing among several entry points produces a JAR that starts the wrong app)_
-/// - R2.5 — If the configured main class matches none of the candidates, then the BC shall report the mismatch and stop the build.
+/// - R2.4 — If multiple sources declare a main method and no main class is configured, then the BC shall instruct the user to configure one and stop the build with a non-zero exit code. _(why: guessing among several entry points produces a JAR that starts the wrong app)_
+/// - R2.5 — If the configured main class matches none of the candidates, then the BC shall report the mismatch and stop the build with a non-zero exit code.
 ///
 /// ### R3: Detect the source directory
 /// - R3.1 — When the source directory is requested, the BC shall return the first existing conventional candidate, preferring `src/main/java`, then `src`, then the working directory.

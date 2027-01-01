@@ -46,7 +46,7 @@ public interface UserHint {
 
     static void directoryAccessError(Path directory, Exception e) {
         Log.error("❌ Failed to read directory: " + directory.toAbsolutePath(), e);
-        System.exit(0);
+        System.exit(1);
     }
 
     static void classpathEntryNotFound(Path entry) {

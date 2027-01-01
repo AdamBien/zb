@@ -44,8 +44,9 @@ public interface App {
         var stopWatch = StopWatch.start();
         var success = Build.perform(arguments);
         stopWatch.stop();
-        if (success) {
-            PostBuildHook.runIfConfigured(arguments.sourcesDirectory(), arguments.jarDirectory(), arguments.jarFileName());
+        if (!success) {
+            System.exit(1);
         }
+        PostBuildHook.runIfConfigured(arguments.sourcesDirectory(), arguments.jarDirectory(), arguments.jarFileName());
     }
 }
